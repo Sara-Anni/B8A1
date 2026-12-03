@@ -1,0 +1,51 @@
+Blog Post 1: any, unknown, and never in TypeScript — What They Actually Do
+When you first start writing TypeScript, any, unknown, and never can look like weird edge cases. They aren't—they're the boundaries of the entire type system.
+Where They Sit in the Hierarchy
+Think of TypeScript’s types like a tree:
+ * unknown is at the very top. Every value in TypeScript—strings, numbers, objects, null—can be assigned to unknown. It means "this could be literally anything."
+ * never is at the very bottom. No value can ever have the type never. It represents things that cannot happen: a function that always throws an error, an infinite loop, or an impossible branch in a switch statement.
+ * any breaks the rules entirely. any can be assigned to anything, and anything can be assigned to any. It simply turns the type checker off.
+Why unknown Always Beats any
+Suppose you're fetching JSON from an API. At compile time, you don't know what the server will send back.
+If you type that response as any, TypeScript shrugs and lets you do whatever you want—even if it crashes in production:
+// Risky: TypeScript won't warn you if user or name is missing
+const data: any = await res.json();
+console.log(data.user.name.toUpperCase());
+
+If you use unknown instead, TypeScript forces you to verify the data before touching it:
+const data: unknown = await res.json();
+
+if (
+  typeof data === "object" &&
+  data !== null &&
+  "name" in data &&
+  typeof data.name === "string"
+) {
+  // Now TypeScript knows data.name is a string
+  console.log(data.name.toUpperCase());
+}
+
+That’s the whole difference: any says "trust me," while unknown says "prove it."
+Where never Comes In Handy
+never is great for making sure you didn't miss a case when handling union types:
+type Status = "loading" | "success" | "error";
+
+function getMessage(status: Status): string {
+  switch (status) {
+    case "loading":
+      return "Hang tight...";
+    case "success":
+      return "Done!";
+    case "error":
+      return "Something went wrong.";
+    default: {
+      // If you later add "idle" to Status and forget a case here,
+      // TypeScript will throw a compile error on this line.
+      const unreachable: never = status;
+      return unreachable;
+    }
+  }
+}
+
+The Takeaway
+Use unknown for external data you haven't validated yet (API responses, JSON.parse, catch blocks), use never to catch unhandled branches, and save any only for temporary quick fixes.

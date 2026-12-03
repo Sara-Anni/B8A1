@@ -1,0 +1,60 @@
+Blog Post 2: Type Narrowing in TypeScript (typeof, instanceof, and in)
+TypeScript doesn't just look at the type you declare—it watches your if statements and narrows down what a variable can be as your code runs. That’s type narrowing, and it saves you from littering your codebase with as type assertions.
+
+Here are the three everyday tools you'll use most.
+
+1. typeof for Primitives
+typeof is built right into JavaScript, and TypeScript understands it automatically for basic types like string, number, and boolean.
+
+TypeScript
+function formatId(id: string | number) {
+  if (typeof id === "number") {
+    // TypeScript knows `id` is a number here
+    return id.toFixed(0);
+  }
+
+  // Only `string` is left
+  return id.trim().toUpperCase();
+}
+(Quick gotcha: in JavaScript, typeof null is "object", so always check value !== null separately if null is in the mix.)
+
+2. instanceof for Classes and Errors
+When you're dealing with classes—like Date or custom errors—typeof just returns "object". Use instanceof instead to check what built it:
+
+TypeScript
+class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+function logError(err: unknown) {
+  if (err instanceof HttpError) {
+    // TypeScript knows `err.status` exists here
+    console.error(`HTTP ${err.status}: ${err.message}`);
+    return;
+  }
+
+  if (err instanceof Error) {
+    console.error(err.message);
+    return;
+  }
+
+  console.error("Unknown error:", err);
+}
+3. The in Operator for Plain Objects
+If your data comes from plain objects or JSON rather than classes, instanceof won't help. The in operator checks whether a property exists on an object, letting TypeScript tell union types apart:
+
+TypeScript
+type Email = { to: string; subject: string };
+type TextMessage = { phone: string; body: string };
+
+function sendAlert(alert: Email | TextMessage) {
+  if ("subject" in alert) {
+    // Must be an Email
+    console.log(`Emailing ${alert.to}: ${alert.subject}`);
+  } else {
+    // Must be a TextMessage
+    console.log(`Texting ${alert.phone}: ${alert.body}`);
+  }
+}
